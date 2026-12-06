@@ -746,7 +746,7 @@ def main():
         log(f"RENAME  {it['src'].name}\n     -> {it['dst'].relative_to(it['show_dir'].parent)}"
             f"   [{it['conf']}] {it['why']}")
     for it in held:
-        log(f"HOLD    {it['src'].name}: {it['status']}" + (f"\n     Claude: E{it['ep']:02d} {it['why']}" if it["why"] else ""))
+        log(f"HOLD    {it['src'].name}: {it['status']}" + (f"\n     model says {span_label(it['ep'], it['last'])}: {it['why']}" if it["why"] else ""))
     if not ready:
         log("\nNothing to rename.")
         return
