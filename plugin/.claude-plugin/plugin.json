@@ -1,0 +1,10 @@
+{
+  "name": "sort-episodes",
+  "description": "Installs, sets up and runs sort-episodes: identifies MakeMKV-style TV rips (B1_t00.mkv) from their frames and credits and renames them to Show (Year) - SNNEEE - Title.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Ben Morris-Rains"
+  },
+  "homepage": "https://github.com/BenMorrisRains/sort-episodes",
+  "license": "MIT"
+}

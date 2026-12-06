@@ -1,0 +1,17 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "sort-episodes",
+  "description": "Identify raw TV disc rips by looking at the video, and rename them for Plex/Jellyfin/Emby/Kodi",
+  "owner": {
+    "name": "Ben Morris-Rains"
+  },
+  "plugins": [
+    {
+      "name": "sort-episodes",
+      "description": "Installs, sets up and runs sort-episodes: identifies MakeMKV-style TV rips (B1_t00.mkv) from their frames and credits and renames them to Show (Year) - SNNEEE - Title.",
+      "source": "./plugin",
+      "category": "productivity",
+      "homepage": "https://github.com/BenMorrisRains/sort-episodes"
+    }
+  ]
+}

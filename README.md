@@ -36,6 +36,27 @@ It also:
 - **Refuses to rename** on conflicts, low confidence or an existing target, and shows you the plan first.
 - **Re-checks** episodes that are already named, with `--verify`.
 
+## Quick setup with an AI agent
+
+**Claude Code** (2.1.275 or later). Install the plugin, then ask Claude to "set up sort-episodes":
+
+```
+/plugin install sort-episodes --marketplace BenMorrisRains/sort-episodes
+```
+
+From a shell, the same line is `claude plugin install sort-episodes --marketplace BenMorrisRains/sort-episodes`.
+The plugin adds a skill that installs the tool, runs `sort-episodes --check`, fixes what's missing, asks
+which vision model you want, and always shows you a dry-run plan before renaming anything.
+
+**Any other agent** (Codex, Cursor, Gemini CLI, ...). Paste this:
+
+```
+Set up sort-episodes for me by following https://github.com/BenMorrisRains/sort-episodes/blob/main/AGENTS.md
+```
+
+The agent will still ask before installing system packages, picking a paid model or editing your shell
+profile. To do it by hand instead, follow the steps below.
+
 ## Setup
 
 These steps take about ten minutes. sort-episodes was developed on Linux and should also work on macOS.
@@ -63,11 +84,13 @@ sort-episodes finds and uses Plex's bundled copy automatically. To use an ffmpeg
 ### 3. Install sort-episodes
 
 ```
-pip install git+https://github.com/BenMorrisRains/sort-episodes
+pipx install git+https://github.com/BenMorrisRains/sort-episodes
 ```
 
-or from a checkout: `pip install .` (add `".[api]"` for the Claude API backend). It is also a single file:
-you can `pip install Pillow` and copy `sort_episodes.py` onto your `PATH` as `sort-episodes`.
+[pipx](https://pipx.pypa.io) puts the command on your `PATH` in its own environment (`sudo apt install pipx`
+or `brew install pipx`). A plain `pip install` also works inside a virtual environment, but newer Ubuntu,
+Debian and Homebrew Pythons refuse it outside one. It is also a single file: you can install Pillow and copy
+`sort_episodes.py` onto your `PATH` as `sort-episodes`.
 
 ### 4. Choose a vision model
 
@@ -80,7 +103,7 @@ in once by running `claude`. sort-episodes then uses `claude -p` with your exist
 **B. Claude API.**
 
 ```
-pip install "sort-episodes[api] @ git+https://github.com/BenMorrisRains/sort-episodes"
+pipx inject sort-episodes anthropic
 export ANTHROPIC_API_KEY=sk-ant-...
 ```
 
@@ -126,7 +149,16 @@ TV/
 Optionally set `export SORT_EPISODES_LIBRARY=~/TV` (your TV folder) so you can run it on the whole library or
 pass show names relative to it.
 
-### 6. Try a dry run
+### 6. Check your setup
+
+```
+sort-episodes --check
+```
+
+This prints `OK` or `MISSING` for Python, Pillow, ffmpeg, your vision model, TVmaze and the library folder,
+with the fix for each missing piece.
+
+### 7. Try a dry run
 
 ```
 sort-episodes --dry-run "TV/Lost (2004)"
@@ -153,12 +185,15 @@ sort-episodes --library ~/TV                 # everything in the library
 | `--plugin FILE` | `SORT_EPISODES_PLUGIN` | Python file with your own `ask()` function (implies `custom`) |
 | | `SORT_EPISODES_API_BASE`, `SORT_EPISODES_API_KEY` | OpenAI-compatible server URL and key |
 | | `SORT_EPISODES_FFMPEG` | Path to a specific ffmpeg binary |
+| `--check` | | Check the setup and say how to fix what's missing |
 
 Files are renamed to `Show (Year) - SNNEMM - Title.ext`, which Plex, Jellyfin and Emby all read.
 Episodes are matched only against episodes the season folder doesn't already have. After renaming, rescan
 the library in your media server.
 
 ## Troubleshooting
+
+Run `sort-episodes --check` first.
 
 - **`sort-episodes needs ffmpeg`**: install ffmpeg (step 2) or set `SORT_EPISODES_FFMPEG`.
 - **`No vision model configured`**: pick a backend in step 4.

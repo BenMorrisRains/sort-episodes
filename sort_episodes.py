@@ -24,6 +24,7 @@ Usage:
   sort-episodes --yes "TV/Lost (2004)"        # rename high-confidence matches without asking
   sort-episodes --verify "TV/Lost (2004)"     # re-check already-named episodes
   sort-episodes --season 2 "TV/Some Show"     # files sitting directly in the show folder
+  sort-episodes --check                       # is everything installed and configured?
 
 Environment:
   SORT_EPISODES_LIBRARY   default library folder (same as --library)
@@ -499,6 +500,64 @@ def collect(targets, verify, library=None):
     return out
 
 
+def check_setup(args, library):
+    """--check: report what is installed and configured, with the fix for anything missing."""
+    problems = 0
+
+    def report(ok, what, fix=""):
+        nonlocal problems
+        problems += not ok
+        log(f"{'OK     ' if ok else 'MISSING'}  {what}" + ("" if ok else f"\n         fix: {fix}"))
+
+    report(sys.version_info >= (3, 9), f"Python {sys.version.split()[0]}", "install Python 3.9 or newer")
+    try:
+        import PIL
+        report(True, f"Pillow {PIL.__version__}")
+    except ImportError:
+        report(False, "Pillow (image library)", "pip install Pillow")
+
+    try:
+        binary, env = find_ffmpeg()
+        r = subprocess.run([binary, "-hide_banner", "-version"], env=env, capture_output=True,
+                           stdin=subprocess.DEVNULL, timeout=30)
+        report(r.returncode == 0, f"ffmpeg: {binary}",
+               "the binary didn't run; reinstall ffmpeg or set SORT_EPISODES_FFMPEG")
+    except SystemExit:
+        report(False, "ffmpeg", "install ffmpeg (apt install ffmpeg / brew install ffmpeg), "
+                                "or set SORT_EPISODES_FFMPEG=/path/to/ffmpeg")
+
+    try:
+        name, _ = pick_backend(args.backend, args.plugin)
+        detail = name
+        if name == "OpenAI-compatible API":
+            base = os.environ.get("SORT_EPISODES_API_BASE", "https://api.openai.com/v1").rstrip("/")
+            detail += f" at {base}"
+            report(bool(args.model), f"model name for {base}",
+                   "set SORT_EPISODES_MODEL (or --model) to a vision model the server offers")
+        if name == "Claude API" and not os.environ.get("ANTHROPIC_API_KEY"):
+            detail += " (no ANTHROPIC_API_KEY set; relying on `ant auth login` credentials)"
+        report(True, f"vision model backend: {detail}")
+    except SystemExit as e:
+        report(False, "vision model backend", str(e))
+
+    try:
+        tvmaze("/shows/1")
+        report(True, "TVmaze reachable (api.tvmaze.com)")
+    except Exception as e:
+        report(False, f"TVmaze reachable ({e})", "check your internet connection")
+
+    if library:
+        report(library.is_dir(), f"library folder: {library}",
+               "set SORT_EPISODES_LIBRARY (or --library) to your TV folder, e.g. ~/TV")
+    else:
+        log("note     no library folder set (optional): pass show folders directly, "
+            "or set SORT_EPISODES_LIBRARY=~/TV")
+
+    log("\nAll set. Next: sort-episodes --dry-run \"<TV folder>/Show Name (Year)\"" if not problems
+        else f"\n{problems} problem(s) to fix, then run sort-episodes --check again.")
+    return 1 if problems else 0
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("paths", nargs="*", help="show folders or files (default: the whole --library)")
@@ -515,11 +574,15 @@ def main():
                     help=f"model name for the backend (Claude API default: {DEFAULT_MODEL})")
     ap.add_argument("--plugin", default=os.environ.get("SORT_EPISODES_PLUGIN"),
                     help="Python file with your own ask() function; see examples/custom_backend.py")
+    ap.add_argument("--check", action="store_true",
+                    help="check that ffmpeg, a vision model and TVmaze are set up, and say how to fix what isn't")
     ap.add_argument("--version", action="version", version=f"sort-episodes {__version__}")
     args = ap.parse_args()
 
     lib = args.library or os.environ.get("SORT_EPISODES_LIBRARY")
     library = Path(lib).expanduser().absolute() if lib else None
+    if args.check:
+        sys.exit(check_setup(args, library))
     if not args.paths and not library:
         ap.error("give a show folder, or set --library / SORT_EPISODES_LIBRARY")
 

@@ -89,3 +89,14 @@ def test_plugin_backend(tmp_path):
     assert name == "plugin mine.py"
     got = se.identify(backend, "m", "Show (2000)", 1, "B1_t00.mkv", 2600, [], tmp_path, None)
     assert got == (5, 6, "medium", "e")
+
+
+def test_check_setup_reports_missing_model_name(monkeypatch, capsys):
+    import argparse
+    monkeypatch.setattr(se, "tvmaze", lambda q: {})
+    monkeypatch.setattr(se, "find_ffmpeg", lambda: ("true", {}))
+    args = argparse.Namespace(backend="openai", plugin=None, model=None)
+    assert se.check_setup(args, None) == 1
+    assert "MISSING  model name" in capsys.readouterr().out
+    args.model = "llava"
+    assert se.check_setup(args, None) == 0
